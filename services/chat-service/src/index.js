@@ -1,8 +1,19 @@
-import express from "express"
+import express from "express";
+import http from "http";
+import chatRoutes from "./routes/chat.routes.js";
+import { initSocket } from "./socket/socket.js";
 
 const app = express();
+const server = http.createServer(app);
 
-const port = 8003;
+app.use(express.json());
+
+const port = process.env.PORT;
+
+app.use("/chat", chatRoutes);
+
+initSocket(server);
+
 
 app.get("/", (request, response) => {
     return response.json({

@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chat System Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --bg2: #0f1217;
+    --bg3: #161b24;
+    --bg4: #1c2330;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --dim: #9ca3af;
+
+    --purple: #a78bfa;
+    --purple-dim: rgba(167,139,250,0.12);
+    --purple-border: rgba(167,139,250,0.3);
+
+    --teal: #2dd4bf;
+    --teal-dim: rgba(45,212,191,0.1);
+    --teal-border: rgba(45,212,191,0.3);
+
+    --amber: #fbbf24;
+    --amber-dim: rgba(251,191,36,0.1);
+    --amber-border: rgba(251,191,36,0.3);
+
+    --coral: #fb7185;
+    --coral-dim: rgba(251,113,133,0.1);
+    --coral-border: rgba(251,113,133,0.3);
+
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.1);
+    --green-border: rgba(74,222,128,0.3);
+
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.1);
+    --blue-border: rgba(96,165,250,0.3);
+
+    --gray-dim: rgba(156,163,175,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* SIDEBAR NAV */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0;
+    width: 240px; height: 100vh;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 28px 0;
+    overflow-y: auto;
+    z-index: 100;
+  }
+
+  .sidebar-logo {
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .sidebar-logo .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--teal);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .sidebar-logo h1 {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .nav-section {
+    padding: 0 12px 8px;
+  }
+  .nav-section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    padding: 12px 8px 6px;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--dim);
+  }
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+  .nav-item.active { background: var(--purple-dim); color: var(--purple); }
+  .nav-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* MAIN */
+  .main {
+    margin-left: 240px;
+    min-height: 100vh;
+  }
+
+  /* HERO */
+  .hero {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 60px 60px 48px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(167,139,250,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--teal);
+    margin-bottom: 12px;
+  }
+  .hero h2 {
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.15;
+    margin-bottom: 14px;
+  }
+  .hero h2 span { color: var(--purple); }
+  .hero p {
+    color: var(--dim);
+    max-width: 620px;
+    font-size: 15px;
+  }
+
+  .service-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 24px;
+  }
+  .pill {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    border: 1px solid;
+  }
+  .pill-purple { color: var(--purple); border-color: var(--purple-border); background: var(--purple-dim); }
+  .pill-teal   { color: var(--teal);   border-color: var(--teal-border);   background: var(--teal-dim); }
+  .pill-amber  { color: var(--amber);  border-color: var(--amber-border);  background: var(--amber-dim); }
+  .pill-coral  { color: var(--coral);  border-color: var(--coral-border);  background: var(--coral-dim); }
+  .pill-green  { color: var(--green);  border-color: var(--green-border);  background: var(--green-dim); }
+  .pill-blue   { color: var(--blue);   border-color: var(--blue-border);   background: var(--blue-dim); }
+  .pill-gray   { color: var(--dim);    border-color: var(--border2);       background: var(--gray-dim); }
+
+  /* CONTENT */
+  .content {
+    padding: 48px 60px;
+    max-width: 1100px;
+  }
+
+  /* SECTION */
+  .section {
+    margin-bottom: 72px;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: fadeUp 0.5s forwards;
+  }
+  @keyframes fadeUp {
+    to { opacity: 1; transform: none; }
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    padding: 3px 8px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+  .section-title {
+    font-size: 22px;
+    font-weight: 800;
+  }
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ARCH OVERVIEW GRID */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .arch-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    position: relative;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .arch-card:hover { transform: translateY(-2px); }
+  .arch-card .card-accent {
+    width: 100%; height: 3px;
+    border-radius: 3px 3px 0 0;
+    position: absolute;
+    top: 0; left: 0;
+  }
+  .arch-card .card-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  .arch-card .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .arch-card .card-sub {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .infra-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 12px;
+  }
+
+  /* FLOW DIAGRAM */
+  .flow {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .flow-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .flow-steps {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .flow-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 90px;
+  }
+  .flow-box {
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .flow-label {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 4px;
+    text-align: center;
+  }
+  .flow-arrow {
+    color: var(--muted);
+    font-size: 18px;
+    padding: 0 4px;
+    margin-bottom: 16px;
+  }
+
+  /* ENDPOINT TABLE */
+  .endpoint-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .endpoint-table th {
+    text-align: left;
+    padding: 10px 14px;
+    background: var(--bg4);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border2);
+  }
+  .endpoint-table th:first-child { border-radius: 8px 0 0 0; }
+  .endpoint-table th:last-child { border-radius: 0 8px 0 0; }
+  .endpoint-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .endpoint-table tr:last-child td { border-bottom: none; }
+  .endpoint-table tr:hover td { background: var(--bg3); }
+  .endpoint-table .method {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .method-get  { background: var(--blue-dim);  color: var(--blue);  border: 1px solid var(--blue-border); }
+  .method-post { background: var(--green-dim); color: var(--green); border: 1px solid var(--green-border); }
+  .method-put  { background: var(--amber-dim); color: var(--amber); border: 1px solid var(--amber-border); }
+  .method-del  { background: var(--coral-dim); color: var(--coral); border: 1px solid var(--coral-border); }
+  .endpoint-path {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .endpoint-desc { color: var(--dim); font-size: 13px; }
+  .endpoint-note {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--amber);
+    background: var(--amber-dim);
+    padding: 2px 6px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-top: 4px;
+  }
+
+  /* CODE BLOCK */
+  .code-block {
+    background: var(--bg4);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .code-header {
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .code-lang {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .code-dots { display: flex; gap: 5px; }
+  .code-dots span {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--border2);
+  }
+  pre {
+    padding: 20px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: var(--dim);
+  }
+  .kw  { color: #c792ea; }
+  .str { color: #c3e88d; }
+  .num { color: #f78c6c; }
+  .cmt { color: #546e7a; font-style: italic; }
+  .key { color: #82aaff; }
+  .val { color: #ffcb6b; }
+  .ann { color: var(--teal); }
+  .fn  { color: var(--amber); }
+  .typ { color: var(--purple); }
+
+  /* SOCKET EVENTS */
+  .socket-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .socket-event {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    transition: border-color 0.2s;
+  }
+  .socket-event:hover { border-color: var(--border2); }
+  .event-dir {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  .dir-c2s { color: var(--blue); }
+  .dir-s2c { color: var(--coral); }
+  .event-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .event-payload {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+    background: var(--bg4);
+    padding: 8px 10px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .event-desc { font-size: 12px; color: var(--muted); }
+
+  /* REDIS KEYS */
+  .redis-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .redis-key {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .redis-key-pattern {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 4px;
+  }
+  .redis-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--amber);
+    margin-bottom: 6px;
+  }
+  .redis-ttl {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .redis-desc { font-size: 12px; color: var(--dim); }
+
+  /* KAFKA TOPICS */
+  .kafka-topic {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 20px;
+    align-items: start;
+  }
+  .topic-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--amber);
+    margin-bottom: 6px;
+  }
+  .topic-key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .topic-flow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .topic-producer { color: var(--amber); font-weight: 600; }
+  .topic-consumer { color: var(--coral); font-weight: 600; }
+
+  /* DB SCHEMA */
+  .schema-table {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .schema-header {
+    background: var(--bg4);
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border2);
+  }
+  .schema-table-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .schema-body { padding: 0; }
+  .schema-row {
+    display: grid;
+    grid-template-columns: 180px 160px 1fr;
+    gap: 0;
+    padding: 9px 18px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+    align-items: center;
+  }
+  .schema-row:last-child { border-bottom: none; }
+  .schema-row:hover { background: var(--bg4); }
+  .col-name {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--blue);
+    font-weight: 600;
+  }
+  .col-type {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--purple);
+    font-size: 11px;
+  }
+  .col-notes { color: var(--muted); font-size: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .badge-pk  { background: var(--amber-dim);  color: var(--amber);  border: 1px solid var(--amber-border); }
+  .badge-fk  { background: var(--purple-dim); color: var(--purple); border: 1px solid var(--purple-border);}
+  .badge-uq  { background: var(--blue-dim);   color: var(--blue);   border: 1px solid var(--blue-border); }
+  .badge-idx { background: var(--teal-dim);   color: var(--teal);   border: 1px solid var(--teal-border); }
+  .badge-new { background: var(--coral-dim);  color: var(--coral);  border: 1px solid var(--coral-border); }
+  .badge-nn  { background: var(--gray-dim);   color: var(--dim);    border: 1px solid var(--border2); }
+
+  /* NGINX */
+  .nginx-route {
+    display: grid;
+    grid-template-columns: 200px 40px 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+  .nginx-route:last-child { border-bottom: none; }
+  .nginx-route:hover { background: var(--bg3); }
+  .nginx-path { color: var(--teal); font-weight: 700; }
+  .nginx-arrow { color: var(--muted); text-align: center; }
+  .nginx-target { color: var(--amber); }
+
+  /* DOCKER */
+  .docker-services {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .docker-svc {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .docker-svc-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .docker-svc-image {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .docker-svc-port {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--teal);
+  }
+  .docker-svc-deps {
+    font-size: 11px;
+    color: var(--dim);
+    margin-top: 4px;
+  }
+
+  /* SCALING */
+  .scaling-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+  .scaling-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .scaling-layer {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .scaling-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+  .scaling-items { list-style: none; }
+  .scaling-items li {
+    font-size: 13px;
+    color: var(--dim);
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .scaling-items li:last-child { border-bottom: none; }
+  .scaling-items li::before { content: '→'; color: var(--muted); flex-shrink: 0; margin-top: 1px; }
+
+  /* MISSING ITEMS */
+  .missing-box {
+    background: rgba(251,113,133,0.06);
+    border: 1px solid rgba(251,113,133,0.25);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-top: 16px;
+  }
+  .missing-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--coral);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .missing-items { display: flex; flex-direction: column; gap: 5px; }
+  .missing-item {
+    font-size: 13px;
+    color: var(--dim);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .missing-item::before { content: '!'; color: var(--coral); font-weight: 700; flex-shrink: 0; }
+
+  /* DAY PLAN */
+  .day-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .day-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .day-card::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 0 0 10px 10px;
+  }
+  .day-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+  .day-task {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .day-detail {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* TABLE CONTAINER */
+  .table-wrap {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  /* TWO COL */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* INFO BOX */
+  .info-box {
+    background: var(--teal-dim);
+    border: 1px solid var(--teal-border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: var(--dim);
+    margin-top: 12px;
+  }
+  .info-box strong { color: var(--teal); font-weight: 700; }
+
+  /* CHECKLIST */
+  .checklist { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .checklist li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .check-icon {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--green-dim);
+    border: 1px solid var(--green-border);
+    color: var(--green);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+
+  /* INDEX BADGES */
+  .idx-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .idx-row:last-child { border-bottom: none; }
+  .idx-name { color: var(--teal); flex: 1; }
+  .idx-table { color: var(--muted); font-size: 11px; }
+  .idx-cols { color: var(--amber); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+
+  /* ANIMATION DELAYS */
+  .section:nth-child(1) { animation-delay: 0.05s; }
+  .section:nth-child(2) { animation-delay: 0.1s; }
+  .section:nth-child(3) { animation-delay: 0.15s; }
+  .section:nth-child(4) { animation-delay: 0.2s; }
+  .section:nth-child(5) { animation-delay: 0.25s; }
+  .section:nth-child(6) { animation-delay: 0.3s; }
+  .section:nth-child(7) { animation-delay: 0.35s; }
+  .section:nth-child(8) { animation-delay: 0.4s; }
+  .section:nth-child(9) { animation-delay: 0.45s; }
+  .section:nth-child(10) { animation-delay: 0.5s; }
+  .section:nth-child(11) { animation-delay: 0.55s; }
+
+  /* ACTIVE NAV TRACKING */
+  .section[id] { scroll-margin-top: 24px; }
+
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+    .hero, .content { padding: 28px 20px; }
+    .arch-grid, .infra-grid, .docker-services, .day-grid { grid-template-columns: 1fr 1fr; }
+    .scaling-grid, .two-col, .socket-grid, .redis-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="tag">System Design</div>
+    <h1>Chat App<br>Architecture</h1>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Overview</div>
+    <a class="nav-item" href="#overview"><span class="nav-dot" style="background:#a78bfa"></span>System Overview</a>
+    <a class="nav-item" href="#flow"><span class="nav-dot" style="background:#2dd4bf"></span>End-to-End Flow</a>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Services</div>
+    <a class="nav-item" href="#auth"><span class="nav-dot" style="background:#a78bfa"></span>Auth Service</a>
+    <a class="nav-item" href="#user"><span class="nav-dot" style="background:#2dd4bf"></span>User Service</a>
+    <a class="nav-item" href="#chat"><span class="nav-dot" style="background:#fbbf24"></span>Chat Service</a>
+    <a class="nav-item" href="#notification"><span class="nav-dot" style="background:#fb7185"></span>Notification Service</a>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Infrastructure</div>
+    <a class="nav-item" href="#redis"><span class="nav-dot" style="background:#4ade80"></span>Redis Design</a>
+    <a class="nav-item" href="#kafka"><span class="nav-dot" style="background:#fbbf24"></span>Kafka Design</a>
+    <a class="nav-item" href="#nginx"><span class="nav-dot" style="background:#6b7280"></span>NGINX Config</a>
+    <a class="nav-item" href="#docker"><span class="nav-dot" style="background:#60a5fa"></span>Docker Compose</a>
+  </div>
+  <div class="nav-section">
+    <div class="nav-section-label">Data</div>
+    <a class="nav-item" href="#schema"><span class="nav-dot" style="background:#60a5fa"></span>Database Schema</a>
+    <a class="nav-item" href="#scaling"><span class="nav-dot" style="background:#fb7185"></span>Scaling Strategy</a>
+    <a class="nav-item" href="#implementation"><span class="nav-dot" style="background:#4ade80"></span>10-Day Plan</a>
+  </div>
+</nav>
+
+<div class="main">
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-eyebrow">Microservices · Real-time · Event-driven</div>
+    <h2>Real-time <span>Chat System</span><br>Architecture Reference</h2>
+    <p>A complete, production-grade chat application built with Spring Boot microservices, Node.js real-time services, Kafka event streaming, Redis caching, and NGINX gateway. Every detail you need to build it.</p>
+    <div class="service-pills">
+      <span class="pill pill-purple">Spring Boot</span>
+      <span class="pill pill-amber">Node.js</span>
+      <span class="pill pill-teal">Socket.IO</span>
+      <span class="pill pill-amber">Kafka</span>
+      <span class="pill pill-green">Redis</span>
+      <span class="pill pill-blue">MySQL</span>
+      <span class="pill pill-gray">NGINX</span>
+      <span class="pill pill-gray">Docker</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- SECTION 1: OVERVIEW -->
+    <div class="section" id="overview">
+      <div class="section-header">
+        <span class="section-num">01</span>
+        <h2 class="section-title">System Overview</h2>
+        <div class="section-line"></div>
+      </div>
+
+      <div class="arch-grid">
+        <div class="arch-card" style="border-color: var(--purple-border);">
+          <div class="card-accent" style="background: var(--purple)"></div>
+          <div class="card-label" style="color: var(--purple)">Spring Boot · :8080</div>
+          <div class="card-title">Auth Service</div>
+          <div class="card-sub">Register · Login · JWT</div>
+        </div>
+        <div class="arch-card" style="border-color: var(--teal-border);">
+          <div class="card-accent" style="background: var(--teal)"></div>
+          <div class="card-label" style="color: var(--teal)">Spring Boot · :8081</div>
+          <div class="card-title">User Service</div>
+          <div class="card-sub">Profiles · Cache</div>
+        </div>
+        <div class="arch-card" style="border-color: var(--amber-border);">
+          <div class="card-accent" style="background: var(--amber)"></div>
+          <div class="card-label" style="color: var(--amber)">Node.js · :3000</div>
+          <div class="card-title">Chat Service</div>
+          <div class="card-sub">REST + Socket.IO</div>
+        </div>
+        <div class="arch-card" style="border-color: var(--coral-border);">
+          <div class="card-accent" style="background: var(--coral)"></div>
+          <div class="card-label" style="color: var(--coral)">Node.js · :3001</div>
+          <div class="card-title">Notification Service</div>
+          <div class="card-sub">Kafka consumer</div>
+        </div>
+      </div>
+
+      <div class="infra-grid">
+        <div class="arch-card" style="border-color: var(--blue-border);">
+          <div class="card-accent" style="background: var(--blue)"></div>
+          <div class="card-label" style="color: var(--blue)">Persistent</div>
+          <div class="card-title">MySQL 8</div>
+          <div class="card-sub">auth · users · chat DBs</div>
+        </div>
+        <div class="arch-card" style="border-color: var(--green-border);">
+          <div class="card-accent" style="background: var(--green)"></div>
+          <div class="card-label" style="color: var(--green)">In-memory</div>
+          <div class="card-title">Redis 7</div>
+          <div class="card-sub">online users · cache</div>
+        </div>
+        <div class="arch-card" style="border-color: var(--amber-border);">
+          <div class="card-accent" style="background: var(--amber)"></div>
+          <div class="card-label" style="color: var(--amber)">Event stream</div>
+          <div class="card-title">Kafka</div>
+          <div class="card-sub">message events</div>
+        </div>
+        <div class="arch-card" style="border-color: var(--border2);">
+          <div class="card-accent" style="background: var(--dim)"></div>
+          <div class="card-label" style="color: var(--muted)">API Gateway</div>
+          <div class="card-title">NGINX</div>
+          <div class="card-sub">routing · SSL · LB</div>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <strong>Key rule:</strong> All service-to-service calls carry the JWT from the client.
+        Auth Service is the trust anchor — other services call <code style="color:var(--teal)">GET /api/auth/verify</code> or validate the JWT locally using the shared secret.
+        Never store passwords in anything other than Auth Service.
+      </div>
+    </div>
+
+    <!-- SECTION 2: E2E FLOW -->
+    <div class="section" id="flow">
+      <div class="section-header">
+        <span class="section-num">02</span>
+        <h2 class="section-title">End-to-End Message Flow</h2>
+        <div class="section-line"></div>
+      </div>
+
+      <div class="flow">
+        <div class="flow-title">Sending a message — full lifecycle</div>
+        <div class="flow-steps">
+          <div class="flow-step">
+            <div class="flow-box" style="color:var(--blue);border-color:var(--blue-border);background:var(--blue-dim)">Client (Sender)</div>
+            <div class="flow-label">POST /api/chat/message</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-box" style="color:var(--gray);border-color:var(--border2);background:var(--bg4)">NGINX</div>
+            <div class="flow-label">route to chat-service</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-box" style="color:var(--purple);border-color:var(--purple-border);background:var(--purple-dim)">JWT Middleware</div>
+            <div class="flow-label">verify token → userId</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-box" style="color:var(--amber);border-color:var(--amber-border);background:var(--amber-dim)">Chat Service</div>
+            <div class="flow-label">validate + save MySQL</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-box" style="color:var(--green);border-color:var(--green-border);background:var(--green-dim)">Redis lookup</div>
+            <div class="flow-label">GET user:{receiverId}</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-box" style="color:var(--teal);border-color:var(--teal-border);background:var(--teal-dim)">Socket.IO emit</div>
+            <div class="flow-label">if receiver online</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-box" style="color:var(--coral);border-color:var(--coral-border);background:var(--coral-dim)">Kafka publish</div>
+            <div class="flow-label">message.sent topic</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-box" style="color:var(--coral);border-color:var(--coral-border);background:var(--coral-dim)">Notify Service</div>
+            <div class="flow-label">push / log notification</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flow">
+        <div class="flow-title">Message status lifecycle</div>
+        <div class="flow-steps">
+          <div class="flow-step">
+            <div class="flow-box" style="color:var(--muted);border-color:var(--border2);background:var(--bg4)">sent</div>
+            <div class="flow-label">saved to MySQL</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-box" style="color:var(--teal);border-color:var(--teal-border);background:var(--teal-dim)">delivered</div>
+            <div class="flow-label">socket delivery succeeds</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-box" style="color:var(--green);border-color:var(--green-border);background:var(--green-dim)">read</div>
+            <div class="flow-label">receiver opens chat</div>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-step">
+            <div class="flow-box" style="color:var(--blue);border-color:var(--blue-border);background:var(--blue-dim)">messageRead event</div>
+            <div class="flow-label">emitted back to sender</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 3: AUTH SERVICE -->
+    <div class="section" id="auth">
+      <div class="section-header">
+        <span class="section-num">03</span>
+        <h2 class="section-title" style="color:var(--purple)">Auth Service</h2>
+        <div class="section-line"></div>
+        <span class="pill pill-purple">Spring Boot</span>
+        <span class="pill pill-gray">:8080</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="endpoint-table">
+          <thead>
+            <tr>
+              <th>Method</th><th>Path</th><th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="method method-post">POST</span></td>
+              <td class="endpoint-path">/api/auth/register</td>
+              <td class="endpoint-desc">Create account. Validate email uniqueness → BCrypt hash password → save to auth_users → return JWT</td>
+            </tr>
+            <tr>
+              <td><span class="method method-post">POST</span></td>
+              <td class="endpoint-path">/api/auth/login</td>
+              <td class="endpoint-desc">Load user by email → BCrypt.matches() → return access token (15 min) + refresh token (7 days)</td>
+            </tr>
+            <tr>
+              <td><span class="method method-get">GET</span></td>
+              <td class="endpoint-path">/api/auth/verify</td>
+              <td class="endpoint-desc">Validate Bearer token → return userId, email, role. Called by other services to authenticate requests</td>
+            </tr>
+            <tr>
+              <td><span class="method method-post">POST</span></td>
+              <td class="endpoint-path">/api/auth/refresh</td>
+              <td class="endpoint-desc">Accept refresh token → check not revoked + not expired → issue new access token
+                <div><span class="endpoint-note">MISSING from original</span></div>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="method method-post">POST</span></td>
+              <td class="endpoint-path">/api/auth/logout</td>
+              <td class="endpoint-desc">Mark refresh token as revoked=true in DB. Always return 200 even if token not found
+                <div><span class="endpoint-note">MISSING from original</span></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="two-col">
+        <div class="code-block">
+          <div class="code-header">
+            <span class="code-lang">JWT Payload (claims)</span>
+            <div class="code-dots"><span></span><span></span><span></span></div>
+          </div>
+          <pre>{
+  <span class="key">"sub"</span>: <span class="str">"user-uuid-here"</span>,
+  <span class="key">"email"</span>: <span class="str">"user@example.com"</span>,
+  <span class="key">"role"</span>: <span class="str">"USER"</span>,       <span class="cmt">// or "ADMIN"</span>
+  <span class="key">"iat"</span>: <span class="num">1700000000</span>,
+  <span class="key">"exp"</span>: <span class="num">1700000900</span>   <span class="cmt">// +15 min</span>
+}</pre>
+        </div>
+        <div class="code-block">
+          <div class="code-header">
+            <span class="code-lang">Spring Security Filter</span>
+            <div class="code-dots"><span></span><span></span><span></span></div>
+          </div>
+          <pre><span class="kw">public class</span> <span class="typ">JwtAuthFilter</span>
+    <span class="kw">extends</span> <span class="typ">OncePerRequestFilter</span> {
+
+  <span class="ann">@Override</span>
+  <span class="kw">protected void</span> <span class="fn">doFilterInternal</span>(req, res, chain) {
+    <span class="kw">var</span> header = req.<span class="fn">getHeader</span>(<span class="str">"Authorization"</span>);
+    <span class="kw">if</span> (header != <span class="kw">null</span> &amp;&amp; header.<span class="fn">startsWith</span>(<span class="str">"Bearer "</span>)) {
+      <span class="kw">var</span> token = header.<span class="fn">substring</span>(<span class="num">7</span>);
+      <span class="kw">var</span> claims = jwtUtil.<span class="fn">parse</span>(token);
+      <span class="cmt">// Set auth in SecurityContextHolder</span>
+    }
+    chain.<span class="fn">doFilter</span>(req, res);
+  }
+}</pre>
+        </div>
+      </div>
+
+      <div class="missing-box">
+        <div class="missing-title">⚠ What was missing from the original</div>
+        <div class="missing-items">
+          <div class="missing-item">Refresh token table and <code>/refresh</code> endpoint — without this, users get logged out every 15 minutes permanently</div>
+          <div class="missing-item">Role field (<code>ENUM('USER','ADMIN')</code>) in both DB and JWT payload — needed for authorization in all other services</div>
+          <div class="missing-item">Logout/revoke endpoint — without it, stolen tokens remain valid until expiry</div>
+          <div class="missing-item">Spring Security filter chain (<code>JwtAuthFilter extends OncePerRequestFilter</code>) — the actual enforcement mechanism</div>
+          <div class="missing-item">Rate limiting on <code>/login</code> — without it, brute-force attacks are trivial. Use Redis: <code>ratelimit:{ip}</code> counter with 60s TTL</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 4: USER SERVICE -->
+    <div class="section" id="user">
+      <div class="section-header">
+        <span class="section-num">04</span>
+        <h2 class="section-title" style="color:var(--teal)">User Service</h2>
+        <div class="section-line"></div>
+        <span class="pill pill-teal">Spring Boot</span>
+        <span class="pill pill-gray">:8081</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="endpoint-table">
+          <thead>
+            <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="method method-get">GET</span></td>
+              <td class="endpoint-path">/api/users/:id</td>
+              <td class="endpoint-desc">Check Redis cache first (<code>profile:{id}</code>). On miss: query MySQL → cache with 300s TTL → return</td>
+            </tr>
+            <tr>
+              <td><span class="method method-put">PUT</span></td>
+              <td class="endpoint-path">/api/users/:id</td>
+              <td class="endpoint-desc">Verify JWT userId == path :id (authorization guard). Update MySQL → invalidate Redis cache key
+                <div><span class="endpoint-note">guard was missing</span></div>
+              </td>
+            </tr>
+            <tr>
+              <td><span class="method method-get">GET</span></td>
+              <td class="endpoint-path">/api/users?page=0&amp;size=20&amp;q=name</td>
+              <td class="endpoint-desc">Paginated user list with optional name search. Never return all users without pagination
+                <div><span class="endpoint-note">pagination was missing</span></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="missing-box">
+        <div class="missing-title">⚠ What was missing from the original</div>
+        <div class="missing-items">
+          <div class="missing-item"><code>username VARCHAR(50) UNIQUE</code> column — people search by username, not UUID</div>
+          <div class="missing-item">Authorization guard on PUT — without it, any authenticated user can overwrite any other user's profile</div>
+          <div class="missing-item"><code>profile_picture_url VARCHAR(500)</code> — store S3/CDN URL, never the file binary in the DB</div>
+          <div class="missing-item"><code>last_seen TIMESTAMP</code> column — update on disconnect, show in UI</div>
+          <div class="missing-item">Pagination on <code>GET /users</code> — listing 10,000 users without it will crash the service</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 5: CHAT SERVICE -->
+    <div class="section" id="chat">
+      <div class="section-header">
+        <span class="section-num">05</span>
+        <h2 class="section-title" style="color:var(--amber)">Chat Service</h2>
+        <div class="section-line"></div>
+        <span class="pill pill-amber">Node.js</span>
+        <span class="pill pill-teal">Socket.IO</span>
+        <span class="pill pill-gray">:3000</span>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom:20px">
+        <table class="endpoint-table">
+          <thead>
+            <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="method method-post">POST</span></td>
+              <td class="endpoint-path">/api/chat/conversation</td>
+              <td class="endpoint-desc">Create or fetch existing conversation between two users. Uses INSERT IGNORE / UNIQUE constraint</td>
+            </tr>
+            <tr>
+              <td><span class="method method-get">GET</span></td>
+              <td class="endpoint-path">/api/chat/conversations/:userId</td>
+              <td class="endpoint-desc">List all conversations for user with last message preview (requires <code>last_message_id</code> FK join)</td>
+            </tr>
+            <tr>
+              <td><span class="method method-post">POST</span></td>
+              <td class="endpoint-path">/api/chat/message</td>
+              <td class="endpoint-desc">Validate JWT → verify sender is member of conversation → save → emit socket → publish Kafka</td>
+            </tr>
+            <tr>
+              <td><span class="method method-get">GET</span></td>
+              <td class="endpoint-path">/api/chat/messages/:conversationId?before=&lt;msgId&gt;&amp;limit=50</td>
+              <td class="endpoint-desc">Cursor-based pagination (not offset). <code>WHERE id &lt; :before ORDER BY id DESC LIMIT 50</code>
+                <div><span class="endpoint-note">cursor pagination was missing</span></div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-bottom:20px">
+        <div class="flow-title" style="font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.15em;color:var(--muted);margin-bottom:14px">Socket.IO events — full contract</div>
+        <div class="socket-grid">
+          <div class="socket-event">
+            <div class="event-dir dir-c2s">Client → Server</div>
+            <div class="event-name" style="color:var(--blue)">connect</div>
+            <div class="event-payload">{ token: "&lt;JWT&gt;" }  <span class="cmt">// in handshake.auth</span></div>
+            <div class="event-desc">JWT validated in io.use() middleware. <code>SET user:{userId} → socketId</code> in Redis. Socket joins room <code>room:{userId}</code>.</div>
+          </div>
+          <div class="socket-event">
+            <div class="event-dir dir-c2s">Client → Server</div>
+            <div class="event-name" style="color:var(--blue)">join</div>
+            <div class="event-payload">{ userId: "101" }</div>
+            <div class="event-desc">Server calls <code>socket.join('room:' + userId)</code>. Enables multi-device support: all devices of same user in same room.</div>
+          </div>
+          <div class="socket-event">
+            <div class="event-dir dir-c2s">Client → Server</div>
+            <div class="event-name" style="color:var(--amber)">sendMessage</div>
+            <div class="event-payload">{ senderId, receiverId, text, conversationId }</div>
+            <div class="event-desc">Server saves to MySQL, looks up receiver's socketId from Redis, emits <code>receiveMessage</code> to their room.</div>
+          </div>
+          <div class="socket-event">
+            <div class="event-dir dir-s2c">Server → Client</div>
+            <div class="event-name" style="color:var(--coral)">receiveMessage</div>
+            <div class="event-payload">{ msgId, senderId, text, timestamp, conversationId }</div>
+            <div class="event-desc">Receiver gets this. Update DB <code>status='delivered'</code> immediately on delivery. Receiver emits <code>messageRead</code> when they open the chat.</div>
+          </div>
+          <div class="socket-event">
+            <div class="event-dir dir-c2s">Client → Server</div>
+            <div class="event-name" style="color:var(--blue)">typing</div>
+            <div class="event-payload">{ conversationId, userId }</div>
+            <div class="event-desc">Forward to other participant's room. Set Redis key <code>typing:{convId}:{userId}</code> with 5s TTL as backup.</div>
+          </div>
+          <div class="socket-event">
+            <div class="event-dir dir-c2s">Client → Server</div>
+            <div class="event-name" style="color:var(--blue)">stopTyping</div>
+            <div class="event-payload">{ conversationId, userId }</div>
+            <div class="event-desc">Forward to other participant. Client should send this with 1.5s debounce after last keystroke.
+              <span class="endpoint-note" style="display:inline-block;margin-top:4px">MISSING from original</span>
+            </div>
+          </div>
+          <div class="socket-event">
+            <div class="event-dir dir-s2c">Server → Client (sender)</div>
+            <div class="event-name" style="color:var(--coral)">messageRead</div>
+            <div class="event-payload">{ msgId, readAt }</div>
+            <div class="event-desc">Emitted back to sender when receiver opens the message. Update MySQL <code>status='read'</code>. Shows blue-tick in UI.
+              <span class="endpoint-note" style="display:inline-block;margin-top:4px">MISSING from original</span>
+            </div>
+          </div>
+          <div class="socket-event">
+            <div class="event-dir dir-c2s">Client → Server</div>
+            <div class="event-name" style="color:var(--blue)">disconnect</div>
+            <div class="event-payload">(automatic)</div>
+            <div class="event-desc"><code>DEL user:{userId}</code> from Redis. Update <code>last_seen</code> timestamp in users table. Notify contacts if desired.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Socket.IO middleware — JWT auth on handshake</span>
+          <div class="code-dots"><span></span><span></span><span></span></div>
+        </div>
+        <pre><span class="cmt">// This runs BEFORE the connection is established</span>
+io.<span class="fn">use</span>(<span class="kw">async</span> (socket, next) => {
+  <span class="kw">const</span> token = socket.handshake.auth.<span class="val">token</span>;
+  <span class="kw">if</span> (!token) <span class="kw">return</span> next(<span class="kw">new</span> <span class="typ">Error</span>(<span class="str">'No token'</span>));
+  <span class="kw">try</span> {
+    <span class="kw">const</span> payload = jwt.<span class="fn">verify</span>(token, process.env.<span class="val">JWT_SECRET</span>);
+    socket.<span class="val">userId</span> = payload.sub;
+    <span class="fn">next</span>();
+  } <span class="kw">catch</span> (e) {
+    <span class="fn">next</span>(<span class="kw">new</span> <span class="typ">Error</span>(<span class="str">'Invalid token'</span>));
+  }
+});
+
+io.<span class="fn">on</span>(<span class="str">'connection'</span>, <span class="kw">async</span> (socket) => {
+  <span class="kw">const</span> userId = socket.<span class="val">userId</span>; <span class="cmt">// set by middleware</span>
+  <span class="kw">await</span> redis.<span class="fn">set</span>(<span class="str">`user:</span><span class="val">${userId}</span><span class="str">`</span>, socket.id);
+  socket.<span class="fn">join</span>(<span class="str">`room:</span><span class="val">${userId}</span><span class="str">`</span>); <span class="cmt">// room-based, not raw socketId</span>
+
+  socket.<span class="fn">on</span>(<span class="str">'sendMessage'</span>, <span class="kw">async</span> (data) => {
+    <span class="kw">const</span> msg = <span class="kw">await</span> <span class="fn">saveMessage</span>(data);
+    io.<span class="fn">to</span>(<span class="str">`room:</span><span class="val">${data.receiverId}</span><span class="str">`</span>).<span class="fn">emit</span>(<span class="str">'receiveMessage'</span>, msg);
+    <span class="kw">await</span> <span class="fn">updateStatus</span>(msg.id, <span class="str">'delivered'</span>); <span class="cmt">// mark delivered</span>
+    <span class="kw">await</span> kafka.<span class="fn">publish</span>(<span class="str">'message.sent'</span>, msg); <span class="cmt">// async, non-blocking</span>
+  });
+
+  socket.<span class="fn">on</span>(<span class="str">'disconnect'</span>, <span class="kw">async</span> () => {
+    <span class="kw">await</span> redis.<span class="fn">del</span>(<span class="str">`user:</span><span class="val">${userId}</span><span class="str">`</span>);
+    <span class="kw">await</span> db.<span class="fn">query</span>(<span class="str">'UPDATE users SET last_seen=NOW() WHERE id=?'</span>, [userId]);
+  });
+});</pre>
+      </div>
+
+      <div class="missing-box">
+        <div class="missing-title">⚠ What was missing from the original</div>
+        <div class="missing-items">
+          <div class="missing-item">JWT auth on Socket.IO handshake — without <code>io.use()</code> middleware, anyone can open a socket and receive messages</div>
+          <div class="missing-item"><code>stopTyping</code> event — you need both sides of typing indicators for a proper chat UI</div>
+          <div class="missing-item"><code>messageRead</code> event — needed for blue-tick / double-tick read receipt feature</div>
+          <div class="missing-item">Delivered status update — when socket delivery succeeds, update DB status to <code>'delivered'</code> immediately</div>
+          <div class="missing-item">Room-based sockets (<code>socket.join('room:'+userId)</code>) — raw socketId targeting breaks with multiple devices</div>
+          <div class="missing-item">Cursor-based pagination on message history — offset pagination is slow at scale; use <code>WHERE id &lt; :before</code></div>
+          <div class="missing-item">Conversation membership validation — verify sender is actually part of the conversation before saving the message</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 6: NOTIFICATION SERVICE -->
+    <div class="section" id="notification">
+      <div class="section-header">
+        <span class="section-num">06</span>
+        <h2 class="section-title" style="color:var(--coral)">Notification Service</h2>
+        <div class="section-line"></div>
+        <span class="pill pill-coral">Node.js</span>
+        <span class="pill pill-amber">Kafka consumer</span>
+        <span class="pill pill-gray">:3001</span>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">Kafka consumer — Node.js (kafkajs)</span>
+          <div class="code-dots"><span></span><span></span><span></span></div>
+        </div>
+        <pre><span class="kw">const</span> { Kafka } = <span class="fn">require</span>(<span class="str">'kafkajs'</span>);
+<span class="kw">const</span> kafka = <span class="kw">new</span> <span class="typ">Kafka</span>({ brokers: [process.env.<span class="val">KAFKA_BROKER</span>] });
+<span class="kw">const</span> consumer = kafka.<span class="fn">consumer</span>({ groupId: <span class="str">'notify-grp'</span> });
+
+<span class="kw">await</span> consumer.<span class="fn">connect</span>();
+<span class="kw">await</span> consumer.<span class="fn">subscribe</span>({ topic: <span class="str">'message.sent'</span>, fromBeginning: <span class="kw">false</span> });
+
+<span class="kw">await</span> consumer.<span class="fn">run</span>({
+  <span class="fn">eachMessage</span>: <span class="kw">async</span> ({ topic, partition, message }) => {
+    <span class="kw">const</span> event = <span class="typ">JSON</span>.<span class="fn">parse</span>(message.value.<span class="fn">toString</span>());
+    <span class="cmt">// event = { eventType, conversationId, senderId, receiverId, messageId, text, timestamp }</span>
+    console.<span class="fn">log</span>(<span class="str">`User <span class="val">${event.receiverId}</span> got message from <span class="val">${event.senderId}</span>`</span>);
+    <span class="cmt">// TODO: integrate FCM/APNs push notification here</span>
+    <span class="cmt">// TODO: store in notification DB for notification inbox</span>
+  },
+});</pre>
+      </div>
+
+      <div class="info-box">
+        <strong>Expand this later:</strong> Replace the console.log with Firebase Cloud Messaging (FCM) for push notifications to mobile clients. Add a <code>notifications</code> table (userId, message, read, created_at) for an in-app notification inbox. Subscribe to both <code>message.sent</code> and <code>message.read</code> topics.
+      </div>
+    </div>
+
+    <!-- SECTION 7: REDIS -->
+    <div class="section" id="redis">
+      <div class="section-header">
+        <span class="section-num">07</span>
+        <h2 class="section-title" style="color:var(--green)">Redis Design</h2>
+        <div class="section-line"></div>
+        <span class="pill pill-green">Key-value store</span>
+      </div>
+
+      <div class="redis-grid">
+        <div class="redis-key">
+          <div class="redis-key-pattern">user:{userId}</div>
+          <div class="redis-value">→ socketId (string)</div>
+          <div class="redis-ttl">TTL: none (DEL on disconnect)</div>
+          <div class="redis-desc">Tracks online users. If key exists, user is online and reachable via Socket.IO. Delete on socket disconnect event.</div>
+        </div>
+        <div class="redis-key">
+          <div class="redis-key-pattern">profile:{userId}</div>
+          <div class="redis-value">→ JSON string (user object)</div>
+          <div class="redis-ttl">TTL: 300s (5 minutes)</div>
+          <div class="redis-desc">User profile cache. Check on every GET /users/:id. Invalidate (DEL) immediately on PUT /users/:id update.</div>
+        </div>
+        <div class="redis-key" style="border-color:var(--coral-border)">
+          <div class="redis-key-pattern" style="color:var(--coral)">ratelimit:{ip}</div>
+          <div class="redis-value" style="color:var(--coral)">→ request count (INCR)</div>
+          <div class="redis-ttl">TTL: 60s (sliding window)</div>
+          <div class="redis-desc">Login rate limiting. Use INCR + EXPIRE. If count &gt; 5, reject with 429. Prevents brute force on /api/auth/login.
+            <span class="endpoint-note" style="display:inline-block;margin-top:6px">MISSING from original</span>
+          </div>
+        </div>
+        <div class="redis-key" style="border-color:var(--amber-border)">
+          <div class="redis-key-pattern" style="color:var(--amber)">typing:{convId}:{userId}</div>
+          <div class="redis-value" style="color:var(--amber)">→ 1</div>
+          <div class="redis-ttl">TTL: 5s (auto-expires)</div>
+          <div class="redis-desc">Typing indicator backup. If the stopTyping event is missed/delayed, key auto-expires and UI clears automatically.
+            <span class="endpoint-note" style="display:inline-block;margin-top:6px">MISSING from original</span>
+          </div>
+        </div>
+        <div class="redis-key" style="border-color:var(--purple-border)">
+          <div class="redis-key-pattern" style="color:var(--purple)">unread:{userId}:{convId}</div>
+          <div class="redis-value" style="color:var(--purple)">→ count (INCR)</div>
+          <div class="redis-ttl">TTL: none (reset on read)</div>
+          <div class="redis-desc">Unread message badge count. INCR on message receive, DEL or SET 0 when user opens conversation.
+            <span class="endpoint-note" style="display:inline-block;margin-top:6px">MISSING from original</span>
+          </div>
+        </div>
+        <div class="redis-key" style="border-color:var(--blue-border)">
+          <div class="redis-key-pattern" style="color:var(--blue)">socket-adapter:{room}</div>
+          <div class="redis-value" style="color:var(--blue)">→ socket cluster data</div>
+          <div class="redis-ttl">Managed by @socket.io/redis-adapter</div>
+          <div class="redis-desc">Required when running multiple Chat Service instances. The Redis adapter synchronises socket rooms across pods.
+            <span class="endpoint-note" style="display:inline-block;margin-top:6px">Needed for scaling</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 8: KAFKA -->
+    <div class="section" id="kafka">
+      <div class="section-header">
+        <span class="section-num">08</span>
+        <h2 class="section-title" style="color:var(--amber)">Kafka Design</h2>
+        <div class="section-line"></div>
+        <span class="pill pill-amber">Event streaming</span>
+      </div>
+
+      <div class="kafka-topic">
+        <div>
+          <div class="topic-name">message.sent</div>
+          <div class="topic-key">Partition key: conversationId (ensures ordering within a conversation)</div>
+          <div class="topic-flow">
+            <span class="topic-producer">Chat Service (producer)</span>
+            <span style="color:var(--muted)">──────→</span>
+            <span class="topic-consumer">Notification Service (consumer group: notify-grp)</span>
+          </div>
+        </div>
+        <span class="pill pill-green" style="align-self:center">Active</span>
+      </div>
+
+      <div class="kafka-topic" style="border-color:var(--amber-border)">
+        <div>
+          <div class="topic-name">message.read</div>
+          <div class="topic-key">Partition key: conversationId</div>
+          <div class="topic-flow">
+            <span class="topic-producer">Chat Service (producer)</span>
+            <span style="color:var(--muted)">──────→</span>
+            <span class="topic-consumer">Analytics Service (future) / Notification Service</span>
+          </div>
+        </div>
+        <span class="pill pill-coral" style="align-self:center">Missing from original</span>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">message.sent event payload (full schema)</span>
+          <div class="code-dots"><span></span><span></span><span></span></div>
+        </div>
+        <pre>{
+  <span class="key">"eventType"</span>: <span class="str">"message.sent"</span>,     <span class="cmt">// MISSING from original</span>
+  <span class="key">"messageId"</span>: <span class="num">55</span>,               <span class="cmt">// MISSING from original — needed to deduplicate</span>
+  <span class="key">"conversationId"</span>: <span class="num">1</span>,
+  <span class="key">"senderId"</span>: <span class="str">"user-uuid-101"</span>,
+  <span class="key">"receiverId"</span>: <span class="str">"user-uuid-202"</span>,
+  <span class="key">"text"</span>: <span class="str">"Hello"</span>,
+  <span class="key">"timestamp"</span>: <span class="str">"2024-01-01T10:00:00Z"</span>
+}</pre>
+      </div>
+
+      <div class="info-box">
+        <strong>Why partition by conversationId?</strong> Kafka guarantees ordering within a partition. By using conversationId as the key, all messages from the same conversation land on the same partition — ensuring they are processed in order by the consumer. Messages from different conversations are spread across partitions for parallelism.
+      </div>
+    </div>
+
+    <!-- SECTION 9: NGINX -->
+    <div class="section" id="nginx">
+      <div class="section-header">
+        <span class="section-num">09</span>
+        <h2 class="section-title">NGINX Config</h2>
+        <div class="section-line"></div>
+        <span class="pill pill-gray">API Gateway</span>
+        <span class="pill pill-gray">:80</span>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom:16px">
+        <div class="nginx-route" style="background:var(--bg4);border-bottom:1px solid var(--border2)">
+          <span style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:0.1em">Location path</span>
+          <span></span>
+          <span style="color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:0.1em">Upstream service</span>
+        </div>
+        <div class="nginx-route"><span class="nginx-path">/api/auth</span><span class="nginx-arrow">→</span><span class="nginx-target">http://auth-service:8080</span></div>
+        <div class="nginx-route"><span class="nginx-path">/api/users</span><span class="nginx-arrow">→</span><span class="nginx-target">http://user-service:8081</span></div>
+        <div class="nginx-route"><span class="nginx-path">/api/chat</span><span class="nginx-arrow">→</span><span class="nginx-target">http://chat-service:3000</span></div>
+        <div class="nginx-route"><span class="nginx-path">/api/notify</span><span class="nginx-arrow">→</span><span class="nginx-target">http://notification-service:3001</span></div>
+        <div class="nginx-route" style="border-color:var(--amber-border)"><span class="nginx-path" style="color:var(--amber)">/socket.io/</span><span class="nginx-arrow">→</span><span class="nginx-target">http://chat-service:3000 <span style="color:var(--coral)">(+ WS upgrade)</span></span></div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">nginx.conf — critical WebSocket upgrade block</span>
+          <div class="code-dots"><span></span><span></span><span></span></div>
+        </div>
+        <pre><span class="kw">server</span> {
+  <span class="fn">listen</span> <span class="num">80</span>;
+
+  <span class="kw">location</span> /api/auth/ {
+    <span class="fn">proxy_pass</span> http://auth-service:8080;
+    <span class="fn">proxy_set_header</span> Authorization $http_authorization;
+    <span class="fn">proxy_set_header</span> X-Real-IP $remote_addr;
+  }
+
+  <span class="kw">location</span> /api/users/ {
+    <span class="fn">proxy_pass</span> http://user-service:8081;
+    <span class="fn">proxy_set_header</span> Authorization $http_authorization;
+  }
+
+  <span class="cmt">/* Critical: WebSocket upgrade for Socket.IO */</span>
+  <span class="kw">location</span> /socket.io/ {
+    <span class="fn">proxy_pass</span> http://chat-service:3000;
+    <span class="fn">proxy_http_version</span> 1.1;
+    <span class="ann">proxy_set_header Upgrade $http_upgrade;</span>   <span class="cmt">// MISSING from original</span>
+    <span class="ann">proxy_set_header Connection "upgrade";</span>     <span class="cmt">// MISSING from original</span>
+    <span class="fn">proxy_set_header</span> Host $host;
+    <span class="fn">proxy_set_header</span> X-Real-IP $remote_addr;
+    <span class="fn">proxy_read_timeout</span> 86400;  <span class="cmt">// keep WS alive for 24h</span>
+  }
+
+  <span class="kw">location</span> /api/chat/ {
+    <span class="fn">proxy_pass</span> http://chat-service:3000;
+    <span class="fn">proxy_set_header</span> Authorization $http_authorization;
+  }
+}</pre>
+      </div>
+
+      <div class="missing-box">
+        <div class="missing-title">⚠ What was missing from the original</div>
+        <div class="missing-items">
+          <div class="missing-item">WebSocket upgrade headers (<code>proxy_set_header Upgrade $http_upgrade</code> + <code>Connection "upgrade"</code>) — without these, Socket.IO cannot upgrade the HTTP connection to WebSocket and will fall back to polling only</div>
+          <div class="missing-item">Separate <code>/socket.io/</code> location block — needed because WebSocket connections have different requirements than REST API calls</div>
+          <div class="missing-item">Forwarding the <code>Authorization</code> header — services cannot validate JWT if NGINX strips the header</div>
+          <div class="missing-item"><code>proxy_read_timeout 86400</code> on WebSocket block — default 60s timeout kills long-lived connections</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 10: DOCKER -->
+    <div class="section" id="docker">
+      <div class="section-header">
+        <span class="section-num">10</span>
+        <h2 class="section-title" style="color:var(--blue)">Docker Compose</h2>
+        <div class="section-line"></div>
+        <span class="pill pill-blue">Missing from original entirely</span>
+      </div>
+
+      <div class="docker-services">
+        <div class="docker-svc" style="border-color:var(--border2)">
+          <div class="docker-svc-name" style="color:var(--dim)">nginx</div>
+          <div class="docker-svc-image">nginx:alpine</div>
+          <div class="docker-svc-port">ports: 80:80</div>
+          <div class="docker-svc-deps">depends_on: all services</div>
+        </div>
+        <div class="docker-svc" style="border-color:var(--purple-border)">
+          <div class="docker-svc-name" style="color:var(--purple)">auth-service</div>
+          <div class="docker-svc-image">build: ./auth-service</div>
+          <div class="docker-svc-port">internal: 8080</div>
+          <div class="docker-svc-deps">depends_on: mysql</div>
+        </div>
+        <div class="docker-svc" style="border-color:var(--teal-border)">
+          <div class="docker-svc-name" style="color:var(--teal)">user-service</div>
+          <div class="docker-svc-image">build: ./user-service</div>
+          <div class="docker-svc-port">internal: 8081</div>
+          <div class="docker-svc-deps">depends_on: mysql, redis</div>
+        </div>
+        <div class="docker-svc" style="border-color:var(--amber-border)">
+          <div class="docker-svc-name" style="color:var(--amber)">chat-service</div>
+          <div class="docker-svc-image">build: ./chat-service</div>
+          <div class="docker-svc-port">internal: 3000</div>
+          <div class="docker-svc-deps">depends_on: mysql, redis, kafka</div>
+        </div>
+        <div class="docker-svc" style="border-color:var(--coral-border)">
+          <div class="docker-svc-name" style="color:var(--coral)">notification-service</div>
+          <div class="docker-svc-image">build: ./notification-service</div>
+          <div class="docker-svc-port">internal: 3001</div>
+          <div class="docker-svc-deps">depends_on: kafka</div>
+        </div>
+        <div class="docker-svc" style="border-color:var(--blue-border)">
+          <div class="docker-svc-name" style="color:var(--blue)">mysql</div>
+          <div class="docker-svc-image">mysql:8</div>
+          <div class="docker-svc-port">internal: 3306</div>
+          <div class="docker-svc-deps">volume: mysql-data</div>
+        </div>
+        <div class="docker-svc" style="border-color:var(--green-border)">
+          <div class="docker-svc-name" style="color:var(--green)">redis</div>
+          <div class="docker-svc-image">redis:7-alpine</div>
+          <div class="docker-svc-port">internal: 6379</div>
+          <div class="docker-svc-deps">no persistent volume needed</div>
+        </div>
+        <div class="docker-svc" style="border-color:var(--amber-border)">
+          <div class="docker-svc-name" style="color:var(--amber)">kafka + zookeeper</div>
+          <div class="docker-svc-image">confluentinc/cp-kafka:7.4.0</div>
+          <div class="docker-svc-port">internal: 9092</div>
+          <div class="docker-svc-deps">depends_on: zookeeper</div>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-header">
+          <span class="code-lang">docker-compose.yml — complete</span>
+          <div class="code-dots"><span></span><span></span><span></span></div>
+        </div>
+        <pre><span class="key">version</span>: <span class="str">'3.8'</span>
+<span class="key">services</span>:
+
+  <span class="key">nginx</span>:
+    <span class="fn">image</span>: nginx:alpine
+    <span class="fn">ports</span>: [<span class="str">"80:80"</span>]
+    <span class="fn">volumes</span>: [<span class="str">"./nginx/nginx.conf:/etc/nginx/nginx.conf"</span>]
+    <span class="fn">depends_on</span>: [auth-service, user-service, chat-service, notification-service]
+
+  <span class="key">auth-service</span>:
+    <span class="fn">build</span>: ./auth-service
+    <span class="fn">environment</span>:
+      DB_URL: jdbc:mysql://mysql:3306/chatdb
+      DB_USER: root
+      DB_PASS: secret
+      JWT_SECRET: your-256-bit-secret-here
+      JWT_EXPIRY: <span class="num">900000</span>   <span class="cmt"># 15 minutes in ms</span>
+      JWT_REFRESH_EXPIRY: <span class="num">604800000</span>   <span class="cmt"># 7 days in ms</span>
+    <span class="fn">depends_on</span>: [mysql]
+
+  <span class="key">user-service</span>:
+    <span class="fn">build</span>: ./user-service
+    <span class="fn">environment</span>:
+      DB_URL: jdbc:mysql://mysql:3306/chatdb
+      REDIS_HOST: redis
+      REDIS_PORT: <span class="num">6379</span>
+    <span class="fn">depends_on</span>: [mysql, redis]
+
+  <span class="key">chat-service</span>:
+    <span class="fn">build</span>: ./chat-service
+    <span class="fn">environment</span>:
+      DB_HOST: mysql
+      DB_NAME: chatdb
+      REDIS_HOST: redis
+      KAFKA_BROKER: kafka:9092
+      JWT_SECRET: your-256-bit-secret-here   <span class="cmt"># same secret as auth</span>
+    <span class="fn">depends_on</span>: [mysql, redis, kafka]
+
+  <span class="key">notification-service</span>:
+    <span class="fn">build</span>: ./notification-service
+    <span class="fn">environment</span>:
+      KAFKA_BROKER: kafka:9092
+      KAFKA_GROUP: notify-grp
+    <span class="fn">depends_on</span>: [kafka]
+
+  <span class="key">mysql</span>:
+    <span class="fn">image</span>: mysql:8
+    <span class="fn">environment</span>:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: chatdb
+    <span class="fn">volumes</span>: [<span class="str">"mysql-data:/var/lib/mysql"</span>]   <span class="cmt"># persistent!</span>
+
+  <span class="key">redis</span>:
+    <span class="fn">image</span>: redis:7-alpine
+
+  <span class="key">zookeeper</span>:
+    <span class="fn">image</span>: confluentinc/cp-zookeeper:7.4.0
+    <span class="fn">environment</span>:
+      ZOOKEEPER_CLIENT_PORT: <span class="num">2181</span>
+
+  <span class="key">kafka</span>:
+    <span class="fn">image</span>: confluentinc/cp-kafka:7.4.0
+    <span class="fn">depends_on</span>: [zookeeper]
+    <span class="fn">environment</span>:
+      KAFKA_BROKER_ID: <span class="num">1</span>
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: <span class="str">'true'</span>
+
+<span class="key">volumes</span>:
+  <span class="fn">mysql-data</span>:   <span class="cmt"># named volume — data survives container restarts</span></pre>
+      </div>
+    </div>
+
+    <!-- SECTION 11: DB SCHEMA -->
+    <div class="section" id="schema">
+      <div class="section-header">
+        <span class="section-num">11</span>
+        <h2 class="section-title" style="color:var(--blue)">Database Schema</h2>
+        <div class="section-line"></div>
+        <span class="pill pill-blue">MySQL 8</span>
+      </div>
+
+      <!-- auth_users -->
+      <div class="schema-table">
+        <div class="schema-header">
+          <span class="schema-table-name" style="color:var(--purple)">auth_users</span>
+          <span class="pill pill-purple">auth service DB</span>
+        </div>
+        <div class="schema-body">
+          <div class="schema-row"><span class="col-name">id</span><span class="col-type">VARCHAR(50)</span><span class="col-notes"><span class="badge badge-pk">PK</span><span class="badge badge-nn">NOT NULL</span> UUID generated by app</span></div>
+          <div class="schema-row"><span class="col-name">email</span><span class="col-type">VARCHAR(100)</span><span class="col-notes"><span class="badge badge-uq">UNIQUE</span><span class="badge badge-nn">NOT NULL</span> Login credential</span></div>
+          <div class="schema-row"><span class="col-name">password</span><span class="col-type">VARCHAR(255)</span><span class="col-notes"><span class="badge badge-nn">NOT NULL</span> BCrypt hash (cost factor 12)</span></div>
+          <div class="schema-row"><span class="col-name">role</span><span class="col-type">ENUM</span><span class="col-notes"><span class="badge badge-new">ADDED</span> 'USER' or 'ADMIN', DEFAULT 'USER'</span></div>
+          <div class="schema-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span><span class="col-notes">DEFAULT CURRENT_TIMESTAMP</span></div>
+        </div>
+      </div>
+
+      <!-- refresh_tokens -->
+      <div class="schema-table">
+        <div class="schema-header">
+          <span class="schema-table-name" style="color:var(--coral)">refresh_tokens</span>
+          <span class="pill pill-coral">NEW — was missing entirely</span>
+        </div>
+        <div class="schema-body">
+          <div class="schema-row"><span class="col-name">id</span><span class="col-type">INT AUTO_INCREMENT</span><span class="col-notes"><span class="badge badge-pk">PK</span></span></div>
+          <div class="schema-row"><span class="col-name">user_id</span><span class="col-type">VARCHAR(50)</span><span class="col-notes"><span class="badge badge-fk">FK → auth_users.id</span><span class="badge badge-nn">NOT NULL</span></span></div>
+          <div class="schema-row"><span class="col-name">token</span><span class="col-type">VARCHAR(512)</span><span class="col-notes"><span class="badge badge-nn">NOT NULL</span> Hashed refresh token string</span></div>
+          <div class="schema-row"><span class="col-name">expires_at</span><span class="col-type">TIMESTAMP</span><span class="col-notes"><span class="badge badge-nn">NOT NULL</span> +7 days from issue</span></div>
+          <div class="schema-row"><span class="col-name">revoked</span><span class="col-type">BOOLEAN</span><span class="col-notes">DEFAULT FALSE. Set TRUE on logout</span></div>
+        </div>
+      </div>
+
+      <!-- users -->
+      <div class="schema-table">
+        <div class="schema-header">
+          <span class="schema-table-name" style="color:var(--teal)">users</span>
+          <span class="pill pill-teal">user service DB</span>
+        </div>
+        <div class="schema-body">
+          <div class="schema-row"><span class="col-name">id</span><span class="col-type">VARCHAR(50)</span><span class="col-notes"><span class="badge badge-pk">PK</span> Same UUID as auth_users.id</span></div>
+          <div class="schema-row"><span class="col-name">username</span><span class="col-type">VARCHAR(50)</span><span class="col-notes"><span class="badge badge-uq">UNIQUE</span><span class="badge badge-nn">NOT NULL</span><span class="badge badge-new">ADDED</span> Public handle @username</span></div>
+          <div class="schema-row"><span class="col-name">name</span><span class="col-type">VARCHAR(100)</span><span class="col-notes">Display name</span></div>
+          <div class="schema-row"><span class="col-name">bio</span><span class="col-type">TEXT</span><span class="col-notes">Optional profile bio</span></div>
+          <div class="schema-row"><span class="col-name">gender</span><span class="col-type">CHAR(1)</span><span class="col-notes">M / F / O / null</span></div>
+          <div class="schema-row"><span class="col-name">profile_picture_url</span><span class="col-type">VARCHAR(500)</span><span class="col-notes"><span class="badge badge-new">ADDED</span> S3/CDN URL, not file binary</span></div>
+          <div class="schema-row"><span class="col-name">last_seen</span><span class="col-type">TIMESTAMP</span><span class="col-notes"><span class="badge badge-new">ADDED</span> Updated on socket disconnect</span></div>
+          <div class="schema-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span><span class="col-notes">DEFAULT CURRENT_TIMESTAMP</span></div>
+        </div>
+      </div>
+
+      <!-- conversations -->
+      <div class="schema-table">
+        <div class="schema-header">
+          <span class="schema-table-name" style="color:var(--amber)">conversations</span>
+          <span class="pill pill-amber">chat service DB</span>
+        </div>
+        <div class="schema-body">
+          <div class="schema-row"><span class="col-name">id</span><span class="col-type">INT AUTO_INCREMENT</span><span class="col-notes"><span class="badge badge-pk">PK</span></span></div>
+          <div class="schema-row"><span class="col-name">user1_id</span><span class="col-type">VARCHAR(50)</span><span class="col-notes"><span class="badge badge-nn">NOT NULL</span><span class="badge badge-idx">IDX</span></span></div>
+          <div class="schema-row"><span class="col-name">user2_id</span><span class="col-type">VARCHAR(50)</span><span class="col-notes"><span class="badge badge-nn">NOT NULL</span><span class="badge badge-idx">IDX</span></span></div>
+          <div class="schema-row"><span class="col-name">last_message_id</span><span class="col-type">INT</span><span class="col-notes"><span class="badge badge-new">ADDED</span> FK → messages.id. Used for conversation list preview</span></div>
+          <div class="schema-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span><span class="col-notes">DEFAULT CURRENT_TIMESTAMP</span></div>
+          <div class="schema-row"><span class="col-name">UNIQUE</span><span class="col-type">KEY</span><span class="col-notes"><span class="badge badge-uq">UNIQUE</span> (user1_id, user2_id) — prevents duplicate conversations</span></div>
+        </div>
+      </div>
+
+      <!-- messages -->
+      <div class="schema-table">
+        <div class="schema-header">
+          <span class="schema-table-name" style="color:var(--amber)">messages</span>
+          <span class="pill pill-amber">chat service DB</span>
+        </div>
+        <div class="schema-body">
+          <div class="schema-row"><span class="col-name">id</span><span class="col-type">INT AUTO_INCREMENT</span><span class="col-notes"><span class="badge badge-pk">PK</span></span></div>
+          <div class="schema-row"><span class="col-name">conversation_id</span><span class="col-type">INT</span><span class="col-notes"><span class="badge badge-fk">FK → conversations.id</span><span class="badge badge-nn">NOT NULL</span><span class="badge badge-idx">IDX</span></span></div>
+          <div class="schema-row"><span class="col-name">sender_id</span><span class="col-type">VARCHAR(50)</span><span class="col-notes"><span class="badge badge-nn">NOT NULL</span><span class="badge badge-idx">IDX</span></span></div>
+          <div class="schema-row"><span class="col-name">text</span><span class="col-type">TEXT</span><span class="col-notes"><span class="badge badge-nn">NOT NULL</span></span></div>
+          <div class="schema-row"><span class="col-name">status</span><span class="col-type">ENUM</span><span class="col-notes">'sent' | 'delivered' | 'read'. DEFAULT 'sent'</span></div>
+          <div class="schema-row"><span class="col-name">created_at</span><span class="col-type">TIMESTAMP</span><span class="col-notes">DEFAULT CURRENT_TIMESTAMP</span></div>
+        </div>
+      </div>
+
+      <!-- Indexes -->
+      <div style="margin-top:8px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.15em;color:var(--muted);margin-bottom:10px">Performance indexes</div>
+        <div class="table-wrap">
+          <div class="idx-row"><span class="idx-name">idx_msg_convo_time</span><span class="idx-table">messages</span><span class="idx-cols">(conversation_id, created_at DESC)</span></div>
+          <div class="idx-row"><span class="idx-name">idx_msg_sender</span><span class="idx-table">messages</span><span class="idx-cols">(sender_id)</span></div>
+          <div class="idx-row"><span class="idx-name">idx_conv_user1</span><span class="idx-table">conversations</span><span class="idx-cols">(user1_id)</span></div>
+          <div class="idx-row"><span class="idx-name">idx_conv_user2</span><span class="idx-table">conversations</span><span class="idx-cols">(user2_id)</span></div>
+          <div class="idx-row"><span class="idx-name">idx_refresh_user</span><span class="idx-table">refresh_tokens</span><span class="idx-cols">(user_id, revoked, expires_at)</span></div>
+        </div>
+      </div>
+
+      <div class="info-box" style="margin-top:12px">
+        <strong>Most important index:</strong> <code style="color:var(--teal)">idx_msg_convo_time ON messages(conversation_id, created_at DESC)</code> — this is hit on every message history load. Without it, MySQL does a full table scan across millions of messages.
+      </div>
+    </div>
+
+    <!-- SECTION 12: SCALING -->
+    <div class="section" id="scaling">
+      <div class="section-header">
+        <span class="section-num">12</span>
+        <h2 class="section-title" style="color:var(--coral)">Scaling Strategy</h2>
+        <div class="section-line"></div>
+      </div>
+
+      <div class="scaling-grid">
+        <div class="scaling-card">
+          <div class="scaling-layer">Database</div>
+          <div class="scaling-title" style="color:var(--blue)">MySQL</div>
+          <ul class="scaling-items">
+            <li>Read replicas for all GET queries</li>
+            <li>Shard messages table by conversationId</li>
+            <li>Connection pooling (HikariCP for Spring)</li>
+            <li>Composite indexes on hot query paths</li>
+          </ul>
+        </div>
+        <div class="scaling-card">
+          <div class="scaling-layer">Cache</div>
+          <div class="scaling-title" style="color:var(--green)">Redis</div>
+          <ul class="scaling-items">
+            <li>Redis Cluster (6 nodes: 3 primary + 3 replica)</li>
+            <li>@socket.io/redis-adapter for multi-pod sockets</li>
+            <li>Separate Redis instance for rate limiting</li>
+          </ul>
+        </div>
+        <div class="scaling-card">
+          <div class="scaling-layer">Event streaming</div>
+          <div class="scaling-title" style="color:var(--amber)">Kafka</div>
+          <ul class="scaling-items">
+            <li>Partition by conversationId for ordering</li>
+            <li>Increase partitions as consumer lag grows</li>
+            <li>Dead-letter topic for failed messages</li>
+            <li>Kafka consumer group for horizontal scale</li>
+          </ul>
+        </div>
+        <div class="scaling-card">
+          <div class="scaling-layer">WebSocket</div>
+          <div class="scaling-title" style="color:var(--amber)">Chat Service</div>
+          <ul class="scaling-items">
+            <li>Redis adapter (critical) for multi-instance</li>
+            <li>Sticky sessions in NGINX (ip_hash)</li>
+            <li>Horizontal pod autoscaling on CPU/connection count</li>
+          </ul>
+        </div>
+        <div class="scaling-card">
+          <div class="scaling-layer">Gateway</div>
+          <div class="scaling-title">NGINX</div>
+          <ul class="scaling-items">
+            <li>Enable upstream round-robin load balancing</li>
+            <li>Add health checks to upstream blocks</li>
+            <li>Use ip_hash for WebSocket sticky sessions</li>
+          </ul>
+        </div>
+        <div class="scaling-card">
+          <div class="scaling-layer">Future</div>
+          <div class="scaling-title" style="color:var(--teal)">CDN + Storage</div>
+          <ul class="scaling-items">
+            <li>S3 + CloudFront for profile pictures</li>
+            <li>Move media messages to S3 (pre-signed URLs)</li>
+            <li>Elasticsearch for message full-text search</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="missing-box">
+        <div class="missing-title">⚠ Critical scaling note</div>
+        <div class="missing-items">
+          <div class="missing-item">The Redis Socket.IO adapter (<code>@socket.io/redis-adapter</code>) is the most important scaling addition. Without it, running 2+ Chat Service pods means sockets on pod A cannot emit to sockets on pod B — messages silently drop</div>
+          <div class="missing-item">NGINX sticky sessions (<code>ip_hash</code>) are needed for WebSocket — the upgrade handshake and all subsequent frames must go to the same pod</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 13: 10-DAY PLAN -->
+    <div class="section" id="implementation">
+      <div class="section-header">
+        <span class="section-num">13</span>
+        <h2 class="section-title" style="color:var(--green)">10-Day Implementation Plan</h2>
+        <div class="section-line"></div>
+      </div>
+
+      <div class="day-grid">
+        <div class="day-card" style="border-color:var(--purple-border)">
+          <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--purple);border-radius:0 0 10px 10px"></div>
+          <div class="day-num">Day 1–2</div>
+          <div class="day-task" style="color:var(--purple)">Auth Service</div>
+          <div class="day-detail">JWT · BCrypt · refresh tokens · Spring Security filter · rate limit</div>
+        </div>
+        <div class="day-card" style="border-color:var(--teal-border)">
+          <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--teal);border-radius:0 0 10px 10px"></div>
+          <div class="day-num">Day 3</div>
+          <div class="day-task" style="color:var(--teal)">User Service</div>
+          <div class="day-detail">Profiles · Redis cache · pagination · auth guard on PUT</div>
+        </div>
+        <div class="day-card" style="border-color:var(--amber-border)">
+          <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--amber);border-radius:0 0 10px 10px"></div>
+          <div class="day-num">Day 4–5</div>
+          <div class="day-task" style="color:var(--amber)">Chat REST APIs</div>
+          <div class="day-detail">conversations · messages · MySQL schema · indexes · pagination</div>
+        </div>
+        <div class="day-card" style="border-color:var(--amber-border)">
+          <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--amber);border-radius:0 0 10px 10px"></div>
+          <div class="day-num">Day 6</div>
+          <div class="day-task" style="color:var(--amber)">Socket.IO</div>
+          <div class="day-detail">JWT handshake · all events · rooms · typing · messageRead · status updates</div>
+        </div>
+        <div class="day-card" style="border-color:var(--green-border)">
+          <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--green);border-radius:0 0 10px 10px"></div>
+          <div class="day-num">Day 7</div>
+          <div class="day-task" style="color:var(--green)">Redis</div>
+          <div class="day-detail">online users · profile cache · rate limit · typing keys · unread counts</div>
+        </div>
+        <div class="day-card" style="border-color:var(--amber-border)">
+          <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--amber);border-radius:0 0 10px 10px"></div>
+          <div class="day-num">Day 8</div>
+          <div class="day-task" style="color:var(--amber)">Kafka</div>
+          <div class="day-detail">producer in chat-service · consumer in notification-service · both topics</div>
+        </div>
+        <div class="day-card" style="border-color:var(--border2)">
+          <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--dim);border-radius:0 0 10px 10px"></div>
+          <div class="day-num">Day 9</div>
+          <div class="day-task">NGINX + Docker</div>
+          <div class="day-detail">nginx.conf with WS upgrade · docker-compose.yml · all env vars</div>
+        </div>
+        <div class="day-card" style="border-color:var(--green-border)">
+          <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--green);border-radius:0 0 10px 10px"></div>
+          <div class="day-num">Day 10</div>
+          <div class="day-task" style="color:var(--green)">Integration + Test</div>
+          <div class="day-detail">End-to-end testing · message flow · status updates · docker-compose up</div>
+        </div>
+      </div>
+
+      <!-- FINAL CHECKLIST -->
+      <div style="margin-top:32px">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.15em;color:var(--muted);margin-bottom:14px">Final checklist — must have before interview</div>
+        <ul class="checklist">
+          <li><div class="check-icon">✓</div>JWT auth working (register → login → access + refresh tokens)</li>
+          <li><div class="check-icon">✓</div>JWT verified on every service request (Spring Security filter + Node.js middleware)</li>
+          <li><div class="check-icon">✓</div>1-to-1 chat REST endpoints working (create conversation, send message, get history)</li>
+          <li><div class="check-icon">✓</div>Socket.IO real-time delivery with JWT auth on handshake</li>
+          <li><div class="check-icon">✓</div>Message status: sent → delivered → read with events</li>
+          <li><div class="check-icon">✓</div>Redis tracking online users, profile cache, typing indicators</li>
+          <li><div class="check-icon">✓</div>Kafka message.sent produced and consumed by notification service</li>
+          <li><div class="check-icon">✓</div>NGINX routing with WebSocket upgrade headers for /socket.io/</li>
+          <li><div class="check-icon">✓</div>docker-compose up boots the entire system cleanly</li>
+          <li><div class="check-icon">✓</div>DB indexes on messages(conversation_id, created_at DESC)</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // Active nav tracking
+  const sections = document.querySelectorAll('.section[id]');
+  const navItems = document.querySelectorAll('.nav-item');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navItems.forEach(item => item.classList.remove('active'));
+        const active = document.querySelector(`.nav-item[href="#${entry.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>
